@@ -2079,13 +2079,8 @@
 
   function songToExportItem(sg) {
     if (!sg) return null;
-    let url = '';
-    const nid = sg.neteaseId || (sg.src && (String(sg.src).match(/[?&]id=(\d+)/) || [])[1]);
-    if (nid) {
-      url = 'http://music.163.com/song/media/outer/url?id=' + nid + '.mp3';
-    } else if (sg.src && /^https?:\/\//i.test(sg.src)) {
-      url = sg.src;
-    }
+    // 导出站内实际播放地址 src（与字笺播放一致），不再改写成网易云 outer 试听链
+    const url = (sg.src && String(sg.src).trim()) || '';
     const sub = firstLyricLine(sg.lrc) || (sg.artist || '') || '';
     return {
       title: sg.title || '未知歌曲',
