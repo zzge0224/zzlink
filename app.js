@@ -2065,6 +2065,59 @@
   }
 
   // ===== Music library =====
+  
+  /** 导出歌曲为 [{title, sub, url}] 格式 */
+  function firstLyricLine(lrc) {
+    if (!lrc || typeof lrc !== 'string') return '';
+    const lines = lrc.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      let t = lines[i].replace(/^\s*\[[^\]]*\]\s*/, '').trim();
+      if (t && t.length > 1 && !/^作[词曲]/.test(t) && !/^编曲/.test(t)) return t;
+    }
+    return '';
+  }
+
+  function songToExportItem(sg) {
+    if (!sg) return null;
+    let url = '';
+    const nid = sg.neteaseId || (sg.src && (String(sg.src).match(/[?&]id=(\d+)/) || [])[1]);
+    if (nid) {
+      url = 'http://music.163.com/song/media/outer/url?id=' + nid + '.mp3';
+    } else if (sg.src && /^https?:\/\//i.test(sg.src)) {
+      url = sg.src;
+    }
+    const sub = firstLyricLine(sg.lrc) || (sg.artist || '') || '';
+    return {
+      title: sg.title || '未知歌曲',
+      sub: sub,
+      url: url
+    };
+  }
+
+  function exportSongsPlaylist() {
+    const list = (state.songs || []).map(songToExportItem).filter(Boolean);
+    if (!list.length) {
+      alert('当前没有可导出的歌曲');
+      return;
+    }
+    // 无有效 url 的仍导出，url 留空，便于用户补全
+    const json = JSON.stringify(list, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const name = 'music-playlist-' + d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + '.json';
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { URL.revokeObjectURL(a.href); } catch (_) {}
+      a.remove();
+    }, 800);
+  }
+
+
   function renderSongList() {
     if (!state.songs.length) { songListEl.innerHTML=''; songListEmpty.classList.remove('hidden'); return; }
     songListEmpty.classList.add('hidden');
@@ -4906,6 +4959,7 @@
 
     // 音乐
     $('#btn-import-song').addEventListener('click', openImportSong);
+    $('#btn-export-songs')?.addEventListener('click', exportSongsPlaylist);
     $('#pick-contact-cancel').addEventListener('click', () => pickOverlay.classList.add('hidden'));
     $('#listen-back').addEventListener('click', () => {
       // 有在播内容则收起为悬浮窗，否则直接关闭
